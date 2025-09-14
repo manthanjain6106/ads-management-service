@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # MongoDB Service
+  mongodb:
+    image: mongo:7.0
+    container_name: ads-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: ads_management
+    volumes:
+      - mongodb_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d
+    networks:
+      - ads-network
+
+  # Redis Service
+  redis:
+    image: redis:7.2-alpine
+    container_name: ads-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - ads-network
+
+  # Ads Management Service
+  ads-service:
+    build: .
+    container_name: ads-management-service
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      MONGODB_USERNAME: admin
+      MONGODB_PASSWORD: password
+      REDIS_PASSWORD: ""
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: admin123
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - ads-network
+    volumes:
+      - ./logs:/app/logs
+
+volumes:
+  mongodb_data:
+  redis_data:
+
+networks:
+  ads-network:
+    driver: bridge
